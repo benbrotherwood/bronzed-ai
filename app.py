@@ -2,11 +2,14 @@ import os, sqlite3, csv, io, json, urllib.request, hmac
 from flask import Flask, request, render_template_string, redirect, session, abort
 app=Flask(__name__); app.secret_key=os.environ.get('SECRET_KEY') or os.urandom(32)
 def db():
- c=sqlite3.connect('bronzed.db'); c.row_factory=sqlite3.Row; return c
+ c=sqlite3.connect(os.getenv('DATABASE_PATH','bronzed.db')); c.row_factory=sqlite3.Row; return c
 with db() as c:
  c.execute('create table if not exists customers(email text primary key,name text, salon text, consent integer)'); c.execute('create table if not exists campaigns(id integer primary key, salon text, channel text, brief text, draft text, status text)')
 from leads import install
 install(app,db)
+from integrations import install as install_integrations
+install_integrations(app,db)
+app.config.update(SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Lax",SESSION_COOKIE_SECURE=os.getenv("HTTPS_ONLY")=="1")
 app.config['MAX_CONTENT_LENGTH']=3*1024*1024
 @app.before_request
 def guard():
